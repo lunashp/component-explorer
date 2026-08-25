@@ -1,17 +1,16 @@
 name: Publish
 
-# Publishing is the only irreversible action in this repo. A GitHub Packages
-# package that is ever made public can NEVER be made private again, so this
-# workflow deliberately does not fire on a push to main: it needs a version tag
-# or a manual dispatch, and it runs inside the `npm-publish` environment, whose
-# protection rules are where a required-reviewer gate belongs.
+# Publishing is the only outward-facing action in this repo, and npm only allows
+# unpublishing for 72 hours. So this never fires on a push to main: it needs a
+# version tag or a manual dispatch, and it runs inside the `npm-publish`
+# environment, whose protection rules are where a required-reviewer gate lives.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Pack and authenticate, but do not actually publish'
+        description: 'Build and pack, but do not publish'
         type: boolean
         default: true
 
@@ -19,17 +18,15 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment: npm-publish
-    # No PAT and no stored secret. Actions mints a GITHUB_TOKEN per run, and
-    # `packages: write` is the only elevation it needs to publish to the
-    # @lunashp scope of the account that owns this repo. The repo's default
-    # workflow permission is read-only; this block is what raises it, which is
-    # allowed because the trigger is same-repo (the "cannot grant write" caveat
-    # in the docs applies to workflows from forks / pull requests).
     permissions:
       contents: read
-      packages: write
-    # Job-level so that a step's `if:` can read it — a step cannot see env it
-    # declares on itself. On a tag push `inputs` is undefined and this is false.
+      # npm provenance signs the package with a GitHub OIDC token, which is what
+      # puts the verified "Built and signed on GitHub Actions" badge on the npm
+      # page. Without this permission the publish fails rather than silently
+      # shipping unsigned.
+      id-token: write
+    # Job-level so a step's `if:` can read it — a step cannot see env it declares
+    # on itself. On a tag push `inputs` is undefined and this evaluates false.
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
 
@@ -41,8 +38,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@lunashp'
+          registry-url: 'https://registry.npmjs.org'
       - run: pnpm install --frozen-lockfile
 
       # Never publish something that would not have passed CI. This duplicates
@@ -65,27 +61,35 @@ jobs:
             exit 1
           fi
 
-      # Proves the token actually authenticates against GitHub Packages. A
-      # --dry-run publish would NOT catch a permissions problem, because it never
-      # contacts the registry — so a 403 would only surface on the real publish.
-      - name: Verify registry auth
-        run: npm whoami --registry=https://npm.pkg.github.com
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Pack with pnpm, publish with npm — each for the one thing it does right.
+      # `npm pack` leaves `@ce/core: workspace:*` verbatim in the published
+      # manifest, an unresolvable spec; pnpm rewrites it to a real version.
+      # npm is then the one that can attach provenance.
+      - name: Pack
+        working-directory: packages/mcp
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
 
-      # --no-git-checks: a tag build is a detached HEAD, which pnpm's default
-      # branch/clean-tree check refuses outright.
+      # Confirms NPM_TOKEN is present, valid, and belongs to the expected
+      # account. For a name nobody owns yet, any authenticated user may create
+      # it, so this is a real precondition — not merely a liveness check.
+      - name: Verify npm auth
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm whoami
+
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          tarball="$(ls "$RUNNER_TEMP"/component-explorer-mcp-*.tgz)"
+          echo "tarball: $tarball"
           if [ "$DRY_RUN" = "true" ]; then
-            echo "::notice::dry run — packing only, nothing is published"
-            pnpm --filter @lunashp/component-explorer-mcp publish --no-git-checks --dry-run
+            echo "::notice::dry run — validating only, nothing is published"
+            npm publish "$tarball" --access public --dry-run
           else
-            pnpm --filter @lunashp/component-explorer-mcp publish --no-git-checks
+            npm publish "$tarball" --access public --provenance
           fi
 
-      - name: Where to confirm visibility
+      - name: Published
         if: env.DRY_RUN != 'true'
-        run: echo "::notice::Confirm Visibility is Private at https://github.com/lunashp?tab=packages"
+        run: echo "::notice::https://www.npmjs.com/package/component-explorer-mcp"

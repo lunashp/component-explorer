@@ -1,5 +1,5 @@
 {
-  "name": "@lunashp/component-explorer-mcp",
+  "name": "component-explorer-mcp",
   "version": "0.1.0",
   "type": "module",
   "description": "MCP server that scans a React + TypeScript project (read-only), classifies and lists its components, extracts portable code, and re-themes them — over the same engine as the Component Explorer web gallery.",
@@ -36,7 +36,8 @@
     "node": ">=20.11"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "node build.mjs",

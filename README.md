@@ -31,12 +31,12 @@ host는 API(스캔·아티팩트·미리보기)와 **빌드된 갤러리(`packag
 
 **모노레포(pnpm) 구성:**
 
-| 패키지                               | 역할                                                                              |
-| --------------------------------- | --------------------------------------------------------------------------------- |
-| `@ce/core`                        | 프레임워크 무관 엔진. 스캔 → 분류 → 이식성 → 토큰화. 직렬화 가능한 스펙만 내보내며 **미리보기 라이브러리를 import하지 않음** |
-| `@ce/host`                        | `@ce/core`를 감싸는 로컬 HTTP + WebSocket 서버(읽기 전용 접근). 미리보기를 **esbuild로 번들**하고 빌드된 갤러리를 서빙 |
-| `@ce/web`                         | Vite + React 갤러리 UI. host와 JSON API로만 통신                                  |
-| `@lunashp/component-explorer-mcp` | 에이전트용 MCP 서버(`packages/mcp`, **구현 완료**). 같은 엔진을 `scan_project`/`list_components`/`get_portable_code`/`customize_component` 4개 도구로 노출 |
+| 패키지                    | 역할                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `@ce/core`                | 프레임워크 무관 엔진. 스캔 → 분류 → 이식성 → 토큰화. 직렬화 가능한 스펙만 내보내며 **미리보기 라이브러리를 import하지 않음** |
+| `@ce/host`                | `@ce/core`를 감싸는 로컬 HTTP + WebSocket 서버(읽기 전용 접근). 미리보기를 **esbuild로 번들**하고 빌드된 갤러리를 서빙 |
+| `@ce/web`                 | Vite + React 갤러리 UI. host와 JSON API로만 통신                                  |
+| `component-explorer-mcp`  | 에이전트용 MCP 서버(`packages/mcp`, **구현 완료**). 같은 엔진을 `scan_project`/`list_components`/`get_portable_code`/`customize_component` 4개 도구로 노출 |
 
 ---
 
@@ -164,7 +164,7 @@ frontend-design/
 │  ├─ host/                 # @ce/host — HTTP + WS 서버
 │  ├─ web/                  # @ce/web — Vite + React 갤러리
 │  │  └─ src/features/      # scan / gallery / inspector / preview / portable / customize
-│  └─ mcp/                  # @lunashp/component-explorer-mcp — 에이전트용 MCP 서버 (구현 완료)
+│  └─ mcp/                  # component-explorer-mcp — 에이전트용 MCP 서버 (구현 완료)
 ├─ .github/workflows/ci.yml # CI (install → typecheck → test)
 ├─ turbo.json  pnpm-workspace.yaml  tsconfig.base.json  vitest.config.ts
 └─ README.md
@@ -202,7 +202,7 @@ frontend-design/
 ## 로드맵
 
 - ✅ **P0–P4 (1차 범위) 완료** — 웹 갤러리(스캔·분류·렌더·이식·커스텀) 전체.
-- ✅ **P5 — MCP 서버 완료** — 같은 엔진(`EngineSession`)을 `@lunashp/component-explorer-mcp`로 감싸, 에이전트용 MCP 도구(`scan_project` / `list_components` / `get_portable_code` / `customize_component`)로 노출합니다. 엔진이 이미 transport-무관이라 얇은 어댑터로 구현됐습니다.
+- ✅ **P5 — MCP 서버 완료** — 같은 엔진(`EngineSession`)을 `component-explorer-mcp`로 감싸, 에이전트용 MCP 도구(`scan_project` / `list_components` / `get_portable_code` / `customize_component`)로 노출합니다. 엔진이 이미 transport-무관이라 얇은 어댑터로 구현됐습니다.
 - 향후: 컨텍스트 프로바이더 스텁(`provider-stubs.ts`) 보강, 에셋 인라인, Vue 등 프레임워크 어댑터 추가.
 
 ---

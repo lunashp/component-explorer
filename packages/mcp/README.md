@@ -1,4 +1,4 @@
-# @lunashp/component-explorer-mcp
+# component-explorer-mcp
 
 An [MCP](https://modelcontextprotocol.io) server that turns any local **React + TypeScript**
 project into an agent-drivable design source. Point it at a project and an AI agent can:
@@ -15,21 +15,6 @@ It reads the target project **strictly read-only**; it never writes to the proje
 - Node.js >= 20.11
 - A local React + TypeScript project to point it at.
 
-## Install
-
-This is a **private** package on **GitHub Packages**, not on npmjs.com. Before installing,
-authenticate once — add these two lines to your `~/.npmrc`:
-
-```ini
-@lunashp:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${NPM_GITHUB_TOKEN}
-```
-
-`NPM_GITHUB_TOKEN` must be a GitHub personal access token with the **`read:packages`** scope,
-belonging to an account that has been granted read access to this package. Without it,
-`npx` will fail with `404 Not Found` — GitHub Packages requires a token even to resolve
-the package name.
-
 ## Usage
 
 Runs over stdio, so any MCP client can launch it with `npx`. No global install needed.
@@ -37,7 +22,7 @@ Runs over stdio, so any MCP client can launch it with `npx`. No global install n
 ### Claude Code
 
 ```bash
-claude mcp add component-explorer -- npx -y @lunashp/component-explorer-mcp
+claude mcp add component-explorer -- npx -y component-explorer-mcp
 ```
 
 ### `.mcp.json` (project or client config)
@@ -47,7 +32,7 @@ claude mcp add component-explorer -- npx -y @lunashp/component-explorer-mcp
   "mcpServers": {
     "component-explorer": {
       "command": "npx",
-      "args": ["-y", "@lunashp/component-explorer-mcp"]
+      "args": ["-y", "component-explorer-mcp"]
     }
   }
 }
