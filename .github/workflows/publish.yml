@@ -1,0 +1,91 @@
+name: Publish
+
+# Publishing is the only irreversible action in this repo. A GitHub Packages
+# package that is ever made public can NEVER be made private again, so this
+# workflow deliberately does not fire on a push to main: it needs a version tag
+# or a manual dispatch, and it runs inside the `npm-publish` environment, whose
+# protection rules are where a required-reviewer gate belongs.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Pack and authenticate, but do not actually publish'
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    # No PAT and no stored secret. Actions mints a GITHUB_TOKEN per run, and
+    # `packages: write` is the only elevation it needs to publish to the
+    # @lunashp scope of the account that owns this repo. The repo's default
+    # workflow permission is read-only; this block is what raises it, which is
+    # allowed because the trigger is same-repo (the "cannot grant write" caveat
+    # in the docs applies to workflows from forks / pull requests).
+    permissions:
+      contents: read
+      packages: write
+    # Job-level so that a step's `if:` can read it — a step cannot see env it
+    # declares on itself. On a tag push `inputs` is undefined and this is false.
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+
+    steps:
+      - uses: actions/checkout@v4
+      # No `version:` here on purpose — see the note in ci.yml.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@lunashp'
+      - run: pnpm install --frozen-lockfile
+
+      # Never publish something that would not have passed CI. This duplicates
+      # ci.yml on purpose: a tag can point at any commit, including one CI never
+      # ran against.
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+      # A tag that disagrees with package.json ships a version nobody can trace
+      # back to a commit. Fail before anything leaves the runner.
+      - name: Tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./packages/mcp/package.json').version")"
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::tag v$tag disagrees with packages/mcp/package.json ($pkg)"
+            exit 1
+          fi
+
+      # Proves the token actually authenticates against GitHub Packages. A
+      # --dry-run publish would NOT catch a permissions problem, because it never
+      # contacts the registry — so a 403 would only surface on the real publish.
+      - name: Verify registry auth
+        run: npm whoami --registry=https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # --no-git-checks: a tag build is a detached HEAD, which pnpm's default
+      # branch/clean-tree check refuses outright.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::dry run — packing only, nothing is published"
+            pnpm --filter @lunashp/component-explorer-mcp publish --no-git-checks --dry-run
+          else
+            pnpm --filter @lunashp/component-explorer-mcp publish --no-git-checks
+          fi
+
+      - name: Where to confirm visibility
+        if: env.DRY_RUN != 'true'
+        run: echo "::notice::Confirm Visibility is Private at https://github.com/lunashp?tab=packages"

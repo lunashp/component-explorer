@@ -1,5 +1,5 @@
 {
-  "name": "component-explorer-mcp",
+  "name": "@lunashp/component-explorer-mcp",
   "version": "0.1.0",
   "type": "module",
   "description": "MCP server that scans a React + TypeScript project (read-only), classifies and lists its components, extracts portable code, and re-themes them — over the same engine as the Component Explorer web gallery.",
@@ -15,14 +15,14 @@
   ],
   "license": "MIT",
   "author": "lunashp",
-  "homepage": "https://github.com/lunashp/frontend-design/tree/main/packages/mcp#readme",
+  "homepage": "https://github.com/lunashp/component-explorer/tree/main/packages/mcp#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lunashp/frontend-design.git",
+    "url": "git+https://github.com/lunashp/component-explorer.git",
     "directory": "packages/mcp"
   },
   "bugs": {
-    "url": "https://github.com/lunashp/frontend-design/issues"
+    "url": "https://github.com/lunashp/component-explorer/issues"
   },
   "bin": {
     "component-explorer-mcp": "./dist/main.js"
@@ -36,7 +36,7 @@
     "node": ">=20.11"
   },
   "publishConfig": {
-    "access": "public"
+    "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
     "build": "node build.mjs",
