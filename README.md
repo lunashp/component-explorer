@@ -36,7 +36,7 @@ host는 API(스캔·아티팩트·미리보기)와 **빌드된 갤러리(`packag
 | `@ce/core`                | 프레임워크 무관 엔진. 스캔 → 분류 → 이식성 → 토큰화. 직렬화 가능한 스펙만 내보내며 **미리보기 라이브러리를 import하지 않음** |
 | `@ce/host`                | `@ce/core`를 감싸는 로컬 HTTP + WebSocket 서버(읽기 전용 접근). 미리보기를 **esbuild로 번들**하고 빌드된 갤러리를 서빙 |
 | `@ce/web`                 | Vite + React 갤러리 UI. host와 JSON API로만 통신                                  |
-| `component-explorer-mcp`  | 에이전트용 MCP 서버(`packages/mcp`, **구현 완료**). 같은 엔진을 `scan_project`/`list_components`/`get_portable_code`/`customize_component` 4개 도구로 노출 |
+| `component-explorer-mcp`  | 에이전트용 MCP 서버(`packages/mcp`, npm 배포). 같은 엔진을 `scan_project` / `list_components` / `get_portable_code` / `get_portable_kit` / `customize_component` / `get_accessibility` 6개 도구로 노출 |
 
 ---
 
@@ -56,7 +56,8 @@ host는 API(스캔·아티팩트·미리보기)와 **빌드된 갤러리(`packag
 ### 1. 설치
 
 ```bash
-cd /Users/luna/workspace/frontend-design
+git clone https://github.com/lunashp/component-explorer.git
+cd component-explorer
 pnpm install
 ```
 
@@ -81,6 +82,16 @@ pnpm --filter @ce/host start -- --project ../backoffice-frontend
 브라우저에서 host가 출력한 주소(기본 **http://localhost:4317**)를 열면 됩니다. `--project`로 지정한 프로젝트가 자동으로 스캔됩니다.
 
 > 💡 `backoffice-frontend`(Vite + Tailwind, 클라이언트 컴포넌트)가 렌더링이 가장 잘 됩니다. Next.js(app router) 프로젝트는 서버 컴포넌트(RSC)가 많아 일부는 "code-only"로 표시됩니다.
+
+### 4. 에이전트에서 쓰기 (MCP)
+
+같은 엔진을 MCP 서버로도 씁니다. 설치 없이 `npx`로 바로 실행됩니다.
+
+```bash
+claude mcp add component-explorer -- npx -y component-explorer-mcp
+```
+
+도구 6개: `scan_project` · `list_components` · `get_portable_code` · `get_portable_kit` · `customize_component` · `get_accessibility`. 자세한 사용법은 [`packages/mcp/README.md`](packages/mcp/README.md)를 참고하세요.
 
 > **갤러리 UI를 직접 개발할 때(두 개의 dev 서버)**: 터미널 1에서 `pnpm --filter @ce/host dev -- --project ../backoffice-frontend`(API, :4317), 터미널 2에서 `pnpm --filter @ce/web dev`(Vite, :5173 — `/api`·`/ws`를 :4317로 프록시)를 띄우고 **http://localhost:5173** 를 엽니다. 이때 host는 프록시 대상이 고정이라 `:4317`에 있어야 합니다.
 
@@ -147,7 +158,7 @@ UI 상단 좌측의 **Target project** 입력란에 다른 프로젝트의 절�
 ## 프로젝트 구조
 
 ```
-frontend-design/
+component-explorer/
 ├─ packages/
 │  ├─ core/                 # @ce/core — 엔진 (Node, 프레임워크 무관)
 │  │  ├─ src/
@@ -184,7 +195,7 @@ frontend-design/
 | `pnpm build`        | 전 패키지 빌드 (turbo)                      |
 | `pnpm --filter @ce/web build` | 웹 프로덕션 빌드                  |
 
-현재 상태: **79개 테스트 통과 / 커버리지 92.6% 라인·81% 브랜치**.
+현재 상태: **테스트 1,134개(98개 파일) 전부 통과 / 엔진(`packages/core`) 커버리지 라인 92.2% · 브랜치 87.8%** — 커버리지 80% 하드 게이트 유지.
 
 ---
 
@@ -202,8 +213,14 @@ frontend-design/
 ## 로드맵
 
 - ✅ **P0–P4 (1차 범위) 완료** — 웹 갤러리(스캔·분류·렌더·이식·커스텀) 전체.
-- ✅ **P5 — MCP 서버 완료** — 같은 엔진(`EngineSession`)을 `component-explorer-mcp`로 감싸, 에이전트용 MCP 도구(`scan_project` / `list_components` / `get_portable_code` / `customize_component`)로 노출합니다. 엔진이 이미 transport-무관이라 얇은 어댑터로 구현됐습니다.
+- ✅ **P5 — MCP 서버 완료** — 같은 엔진(`EngineSession`)을 `component-explorer-mcp`로 감싸, 에이전트용 MCP 도구 6개(`scan_project` / `list_components` / `get_portable_code` / `get_portable_kit` / `customize_component` / `get_accessibility`)로 노출하고 npm에 배포했습니다. 엔진이 이미 transport-무관이라 얇은 어댑터로 구현됐습니다.
 - 향후: 컨텍스트 프로바이더 스텁(`provider-stubs.ts`) 보강, 에셋 인라인, Vue 등 프레임워크 어댑터 추가.
+
+---
+
+## 라이선스
+
+MIT — [`LICENSE`](LICENSE)
 
 ---
 
