@@ -6,7 +6,9 @@ project into an agent-drivable design source. Point it at a project and an AI ag
 - **scan & classify** every component (atomic level, kind, context-dependency),
 - **list & filter** them,
 - **extract portable code** for a single component (a copy-ready file bundle + `tokens.css` + external deps),
-- **customize** a component — re-theme its design tokens, set prop values, and apply universal design overrides — and get back copy-ready CSS.
+- **extract a set** of components as one kit — merged files, one shared token namespace, no token-name collisions,
+- **customize** a component — re-theme its design tokens, set prop values, and apply universal design overrides — and get back copy-ready CSS,
+- **audit accessibility** of a component's rendered preview (advisory axe-core report; unavailable without a render backend).
 
 It reads the target project **strictly read-only**; it never writes to the project it scans.
 
@@ -48,7 +50,9 @@ instance is stateless per call, so one server serves any number of projects.
 | `scan_project` | `projectPath?`, `force?` | framework, component count, counts by atomic level / kind, warnings. Run first; the result is cached so later calls are fast. |
 | `list_components` | `projectPath?`, `atomicLevel?`, `kind?`, `nameIncludes?`, `maxContextDependencyScore?`, `limit?` | filtered rows; each row's `id` is the handle for the next two tools. |
 | `get_portable_code` | `projectPath?`, `componentId` | `files` (incl. `/tokens.css`), `externalDeps`, and re-themeable `tokens[]`. |
+| `get_portable_kit` | `projectPath?`, `ids` | a SET of components as ONE kit: merged `files`, one shared `/tokens.css` token namespace, merged `externalDeps`, `depConflicts`. Use instead of merging N single bundles by hand. |
 | `customize_component` | `projectPath?`, `componentId`, `tokenOverrides?`, `propValues?`, `designOverrides?` | a re-themed `tokens.css`, a copyable design-override CSS rule, and the customized files. `tokenOverrides` are keyed by token id (from `get_portable_code` → `tokens[]`); unknown ids are reported back. |
+| `get_accessibility` | `projectPath?`, `componentId` | advisory axe-core report over the rendered preview (`summary`, `findings[]`), or `available: false` with a reason — this standalone server ships no browser, so it normally reports `no-render-backend` and points at the Component Explorer host (`GET /api/a11y`). |
 
 `projectPath` is an absolute path and may be omitted if `CE_DEFAULT_PROJECT` is set.
 
